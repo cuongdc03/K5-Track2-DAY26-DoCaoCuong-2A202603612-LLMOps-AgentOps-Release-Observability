@@ -14,7 +14,10 @@
 ## 2. CP1 — Trace agent ADK
 
 - Example 4 (`adk-request`, có score `user-feedback`=1): trace id `41d1a813cd935689702f69039005ac9a`.
-- Example 1 (span tool), Example 2 (`hello-agent-request`, tag `google-adk`/`cookbook`, metadata `example=named-trace`), Example 3 (`research-pipeline`): **[CẦN BỔ SUNG]** trace id + ảnh.
+- Example 1 (span tool `say_hello`): trace `0cd898ada4357542f93cdd5bf861ed60`, ảnh `submission/evidence/cp1-ex1-tool.png`.
+- Example 2 (`hello-agent-request`, tag `google-adk`/`cookbook`, metadata `example=named-trace`): session `demo-session-2`, ảnh `cp1-ex2-named.png` (cây span, session) và `cp1-ex2-tags.png` (cột Trace Tags có `google-adk`, `cookbook` trên các span của trace); **[CẦN BỔ SUNG]** trace id và ảnh tab Metadata (`example = named-trace`).
+- Example 3 (`research-pipeline`, span `researcher` và `writer`, tag `google-adk`/`multi-agent`): trace `0e2018f17fae3a69b84a6a2496f5a7d8`, ảnh `cp1-ex3-pipeline.png`.
+- Example 4: ảnh `cp1-ex4-score.png`.
 - Vì sao Example 2 phải dùng `run_async()`: `propagate_attributes` đặt tên/tag/metadata vào OTel context của luồng đang chạy. `runner.run()` đồng bộ chạy agent ở một luồng khác nên context đó không được thừa kế, attributes không đi vào span. `run_async()` chạy trong cùng event loop/context nên attributes được gắn vào span. (Đây là kiến thức từ cookbook; chưa tự kiểm chứng bằng cách so sánh trace.)
 
 ## 3. CP2 — Release unit và baseline
@@ -48,7 +51,7 @@
 - Đánh đổi: latency ×1.08 (giới hạn ×1.3), cost ×1.48 (giới hạn ×2.0) do prompt dài hơn. Escalate vẫn còn 85%, chưa tối đa.
 - Release `paused` (`--judge-timeout 0.3`): `rel-8adfd6fbe5`, judge chấm 16/20 (coverage 80% < 90%). `promoted`: `rel-6fcc834f15`. Evidence: `submission/reports/rel-*`.
 - Link PR: https://github.com/cuongdc03/K5-Track2-DAY26-DoCaoCuong-2A202603612-LLMOps-AgentOps-Release-Observability/pull/1 — **check `eval-gate` không chạy được, xem mục 8.** Lệnh `ci` local cho v2 ra PASS.
-- So sánh trace v1 và v2 trên cùng ticket: **[CẦN BỔ SUNG]**.
+- So sánh trace v1 và v2 trên ticket T012 (ảnh `cp4-v1-vs-v2.png`): v1 `2ff62df3c63fa50378927065992fcac8` cho priority P3, escalate false (field_accuracy 0.33); v2 `3c28ea5f3ed9cd79fa39d4299ee21dd3` (version `cand-77d3c44a`) sửa priority thành P1 nhưng escalate vẫn false (field_accuracy 0.67, json_valid 1.00). Tức v2 cải thiện priority ở ticket này nhưng chưa sửa được escalate.
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -56,7 +59,7 @@
 - **Thay đổi trong hotfix** (`diff` v2 → v3): chỉ `params.temperature` 0.2 → 1.3. Commit message "Tăng độ sáng tạo cho phần summary gửi khách" không nhắc tới tác động lên phân loại.
 - **Nguyên nhân gốc:** temperature 1.3 làm mô hình trả lời ngẫu nhiên và hỏng JSON.
   - Gate (v2 → v3): score 93.3% → 60.0% (`score_drop` 0.3333 > 0.02), json_valid 100% → 90% (0.90 < 0.95); category 100 → 70%, priority 95 → 60%, escalate 85 → 50%. Latency ×0.997 và cost ×1.0 không đổi nên không thấy trên các check này.
-  - Trace JSON hỏng (`"priority": P1"` thiếu ngoặc): T030 `0596da0cf9099ec4630c272e1b0bac9f`, T042 `25ca92af206304fe395c76ea57c4e6b7`. Trace sai nhãn: T005 `c332ee7a740c0750290cc1c1ad523eb1` (priority sai), T006 `f37d16536334b55d92433ed9532ea546` (escalate sai). Các trace này nằm trong `rel-206bd950a8-candidate.json`. Xác nhận trên giao diện Langfuse: **[CẦN BỔ SUNG]**.
+  - Trace JSON hỏng (`"priority": P1"` thiếu ngoặc): T030 `0596da0cf9099ec4630c272e1b0bac9f`, T042 `25ca92af206304fe395c76ea57c4e6b7`. Trace sai nhãn: T005 `c332ee7a740c0750290cc1c1ad523eb1` (priority sai), T006 `f37d16536334b55d92433ed9532ea546` (escalate sai). Các trace này nằm trong `rel-206bd950a8-candidate.json`. Xác nhận trên Langfuse: `cp5-v3-T030.png` và `cp5-v3-T042.png` (cảnh báo "JSON không hợp lệ"; field_accuracy 0.00 cho T030, json_valid 0.00 cho T042), `cp5-v3-group.png` (lọc `version:cand-981077dd`).
 - **Nếu policy chỉ có ngưỡng tuyệt đối:** với lỗi này vẫn bị bắt, vì json_valid 0.90 < 0.95. Nhưng `score_drop` mới thể hiện đúng mức tụt 33 điểm; thí nghiệm CP3 (temperature 1.0) cho thấy một thay đổi nhỏ hơn thì json_valid vẫn 100% và chỉ check so với baseline bắt được.
 - **Override:** `emergency-promotion-v1`, reason "Sales yêu cầu lên ngay trong tối nay…", ticket INC-2612. Nên kiểm soát: chỉ đường override có tên trong policy, bắt buộc reason và ticket, ghi audit, cần người thứ hai duyệt, tự hết hạn và có kế hoạch rollback kèm theo.
 - **Rollback:** `rollback --to-version 2 --reason … --ticket INC-2613`, mất khoảng 1,1 giây. Chỉ dời nhãn `production` về version bất biến đã có trong registry, không chạy eval, không build hay deploy lại code.
@@ -65,7 +68,8 @@
 
 ## 7. Bonus
 
-Không làm.
+- B1 — Canary (`src/lab/canary.py`, `tests/test_my_canary.py`): 3 test của tôi kiểm tra (1) đổi tỉ lệ 5→25→50→0 không làm đổi cohort của session nào; (2) sau `abort`, session canary đang mở vẫn được giữ còn session mới đi stable; (3) `end_session` giải phóng assignment. Hash ổn định theo session_id chưa đủ vì nếu mỗi lượt lại so `bucket < canary_percent` theo tỉ lệ hiện tại, một session có bucket giữa 5 và 25 sẽ chuyển từ stable sang canary khi tăng tỉ lệ; phải gán một lần rồi lưu.
+- B2 — Drift (`src/lab/drift.py`, log `submission/evidence/drift.log`): PSI = 0.5452 → `drift` (giao_tre 30.0% → 57.5%, hang_hong 25.0% → 5.0%). `eval --label production --dataset peak` (v2, dataset `ds-2a300316dd`): score 93.3% → 91.7%, category 100% → 85.0%, escalate 85% → 95%, priority giữ 95%. Bundle không đổi nhưng metric vẫn đổi (mẫu 20 ticket nhỏ nên chỉ là gợi ý). Ngưỡng đề xuất: cảnh báo khi PSI > 0.2 kéo dài nhiều ngày liên tiếp để tránh báo động giả.
 
 ## 8. Khó khăn và cách xử lý
 
