@@ -15,7 +15,7 @@
 
 - Example 4 (`adk-request`, có score `user-feedback`=1): trace id `41d1a813cd935689702f69039005ac9a`.
 - Example 1 (span tool `say_hello`): trace `0cd898ada4357542f93cdd5bf861ed60`, ảnh `submission/evidence/cp1-ex1-tool.png`.
-- Example 2 (`hello-agent-request`, tag `google-adk`/`cookbook`, metadata `example=named-trace`): session `demo-session-2`, ảnh `cp1-ex2-named.png` (cây span, session) và `cp1-ex2-tags.png` (cột Trace Tags có `google-adk`, `cookbook` trên các span của trace); **[CẦN BỔ SUNG]** trace id và ảnh tab Metadata (`example = named-trace`).
+- Example 2 (`hello-agent-request`, tag `google-adk`/`cookbook`, metadata `example=named-trace`): trace `c62242b0d2eeed7e39525abf5bc4e89a` (session `demo-session-2`), ảnh `cp1-ex2-metadata.png` (thấy `langfuse.trace.name = hello-agent-request` và tags `google-adk`, `cookbook`), `cp1-ex2-named.png` và `cp1-ex2-tags.png`; **[CẦN BỔ SUNG]** ảnh thấy metadata `example = named-trace`.
 - Example 3 (`research-pipeline`, span `researcher` và `writer`, tag `google-adk`/`multi-agent`): trace `0e2018f17fae3a69b84a6a2496f5a7d8`, ảnh `cp1-ex3-pipeline.png`.
 - Example 4: ảnh `cp1-ex4-score.png`.
 - Vì sao Example 2 phải dùng `run_async()`: `propagate_attributes` đặt tên/tag/metadata vào OTel context của luồng đang chạy. `runner.run()` đồng bộ chạy agent ở một luồng khác nên context đó không được thừa kế, attributes không đi vào span. `run_async()` chạy trong cùng event loop/context nên attributes được gắn vào span. (Đây là kiến thức từ cookbook; chưa tự kiểm chứng bằng cách so sánh trace.)
