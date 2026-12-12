@@ -6,7 +6,7 @@
 
 - Họ tên: Đỗ Cao Cường
 - MSSV (trùng `student.yaml`): 2A202603612
-- Email: [CẦN BỔ SUNG]
+- Email: 26ai.cuongdc@vinuni.edu.vn
 - Link repository: https://github.com/cuongdc03/K5-Track2-DAY26-DoCaoCuong-2A202603612-LLMOps-AgentOps-Release-Observability
 - Dataset version: `ds-26c7e8dff4`
 - Hệ điều hành / Python: macOS (Darwin) / Python 3.11.14
